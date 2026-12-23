@@ -1,0 +1,31 @@
+{
+  "name": "pmtiles-coalescing-source",
+  "version": "0.1.0-alpha.1",
+  "type": "module",
+  "description": "Coalesce adjacent concurrent reads on one PMTiles FetchSource without reading gaps.",
+  "exports": {
+    ".": {
+      "types": "./coalescing.d.mts",
+      "import": "./coalescing.mjs"
+    }
+  },
+  "files": [
+    "coalescing.mjs",
+    "README.md",
+    "LICENSE",
+    "coalescing.d.mts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "pmtiles": "4.5.0"
+  },
+  "devDependencies": {
+    "pmtiles": "4.5.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "test": "node --test checks.mjs",
+    "typecheck": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext typecheck.mts"
+  },
+  "types": "./coalescing.d.mts"
+}
