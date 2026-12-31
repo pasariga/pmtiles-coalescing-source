@@ -24,7 +24,7 @@ class H(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
 s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever,daemon=True).start()
 js="""async ([name,mode])=>{const {CoalescingSource,VerifiedHttpSource}=await import('/adapter.js');const native=new pmtiles.FetchSource(location.origin+'/'+name);
-const src=mode?new CoalescingSource(new VerifiedHttpSource(location.origin+'/'+name)):native; const p=new pmtiles.PMTiles(src);const h=await p.getHeader();
+const src=mode?new CoalescingSource(new VerifiedHttpSource(location.origin+'/'+name),{dedupeInFlight:mode===2}):native; const p=new pmtiles.PMTiles(src);const h=await p.getHeader();
 const map=L.map('map',{zoomAnimation:false,fadeAnimation:false,zoomControl:false}).setView([(h.minLat+h.maxLat)/2,(h.minLon+h.maxLon)/2],h.maxZoom);
 const result=[];const layer=pmtiles.leafletRasterLayer(p, {maxZoom:h.maxZoom,tileSize:256});
 let errs=0;layer.on('tileerror',()=>errs++);const ready=()=>new Promise((res,rej)=>{let t=setTimeout(()=>rej(Error('load timeout')),10000);layer.once('load',()=>{clearTimeout(t);res()})});async function frame(move){const r=ready();move();await r;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const imgs=Object.entries(layer._tiles).map(([key,x])=>[key,x.el]).filter(([key,x])=>x.src&&x.src.startsWith('blob:'));const hashes=await Promise.all(imgs.map(async ([key,im])=>{await im.decode();let c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;let ctx=c.getContext('2d');ctx.drawImage(im,0,0);const b=await crypto.subtle.digest('SHA-256',ctx.getImageData(0,0,c.width,c.height).data);return key+":"+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}));result.push(hashes.sort())}
@@ -33,9 +33,9 @@ with sync_playwright() as p:
  br=p.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox','--disable-dev-shm-usage'])
  for name in ('stamen','usgs'):
   outputs=[]
-  for adapter in (False,True):
+  for adapter in (0,1,2):
    page=br.new_page(viewport={'width':1024,'height':640});page.goto(f'http://127.0.0.1:{s.server_port}/');runs.clear();out=page.evaluate(js,[name,adapter]);page.close()
    outputs.append(out);print(name,adapter,len(runs),sum(e-b for _,b,e in runs),[len(x) for x in out['result']],out['errs'],flush=True)
-  assert outputs[0]==outputs[1] and any(outputs[0]['result']) and not outputs[0]['errs']
+  assert outputs[0]==outputs[1]==outputs[2] and any(outputs[0]['result']) and not outputs[0]['errs']
  br.close()
 s.shutdown()

@@ -27,3 +27,24 @@ For local validation: `npm ci --ignore-scripts && npm test && npm run typecheck`
 A local HTTP origin serving the upstream spec archives and real Leaflet 1.9.4 + pmtiles 4.5.0 raster plugin on headless Chromium 158, 1024×640 pixels. The same initial view and three 256-pixel pans (east, south, west), no animation or persistent HTTP caching. Stamen toner: 26 to 9 GET ranges, both 268,512 response body bytes. USGS Mt. Whitney: 25 to 8, both 893,070 bytes. All four snapshots matched by tile coordinate and decoded pixels; zero tile errors. These counts include the header. Sparse/single reads need not improve; slow or nonconforming servers may pay for a rejected combined request before fallback. This is not a MapLibre, mobile, provider-cost or latency benchmark.
 
 To repeat: install Python Playwright and a compatible Chromium; run `CHROMIUM=/path/to/chromium python bench/browser.py`. The script downloads pinned public upstream test data and browser JS into memory; no third-party archives ship here. Its local HTTP server exposes only the in-memory fixtures. Browser verification rewires the adapter's single peer import to the official UMD global so both sides use the same classes.
+
+## Optional in-flight deduplication
+
+For a verified joined reader, opt in explicitly:
+
+```js
+const source = new CoalescingSource(new VerifiedHttpSource(url), {
+  dedupeInFlight: true
+});
+```
+
+This shares an exact `[strong ETag, offset, length]` request with callers that arrive while its underlying read is still pending, including callers in a later event-loop turn. Different ranges, tags, weak/missing tags and oversized reads never share. Completed results are not cached. Each caller receives a separate buffer and can abort independently; the combined read is aborted when its last live caller leaves. A verified joined read is also used for a singleton when opted in, so an unsupported response may cost an extra request before native fallback. Native version errors are preserved. This option is off by default.
+
+A controlled local HTTP test uses the upstream Stamen archive, with two distinct tile coordinates pointing at the same bytes. It holds the first response open before requesting the second tile: native PMTiles and the original batch-only adapter each make two payload requests; the opt-in makes one, with identical decoded bytes. This is a deliberately interleaved workload, not a latency benchmark or a reproduction of the original reporter's unavailable server. The natural Leaflet pan benchmark may show no additional improvement; compare all three modes before enabling it.
+
+```sh
+curl -fL 'https://raw.githubusercontent.com/protomaps/PMTiles/fb83b768c4f5e42c1c4f083cbee7157a8ad4918a/spec/v3/stamen_toner(raster)CC-BY+ODbL_z3.pmtiles' -o /tmp/stamen.pmtiles
+node bench/inflight.mjs /tmp/stamen.pmtiles
+npm test
+npm run typecheck
+```

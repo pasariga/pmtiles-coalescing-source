@@ -6,3 +6,6 @@ new Protocol().add(new PMTiles(source));
 new CoalescingSource(new FetchSource('mock'), {trustedRanges:true});
 // @ts-expect-error A reader with no joined-range contract needs an explicit opt-in.
 new CoalescingSource(new FetchSource('mock'));
+new CoalescingSource(new VerifiedHttpSource('https://example.org/archive.pmtiles'), {
+  dedupeInFlight: true
+});

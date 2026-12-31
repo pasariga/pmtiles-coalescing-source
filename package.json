@@ -24,7 +24,7 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "test": "node --test checks.mjs",
+    "test": "node --test checks.mjs inflight.test.mjs",
     "typecheck": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext typecheck.mts"
   },
   "types": "./coalescing.d.mts"
