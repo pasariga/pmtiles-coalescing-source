@@ -8,7 +8,7 @@ export declare class VerifiedHttpSource implements Source {
   getJoinedBytes: Read;
 }
 export declare class CoalescingSource implements Source {
-  constructor(source:Joined, options?:{maxBatchBytes?:number;trustedRanges?:boolean});
+  constructor(source:Joined, options?:{maxBatchBytes?:number;trustedRanges?:boolean;dedupeInFlight?:boolean});
   constructor(source:Source, options:{maxBatchBytes?:number;trustedRanges:true});
   getKey():string;
   getBytes:Read;
